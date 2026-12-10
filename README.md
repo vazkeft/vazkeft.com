@@ -1,63 +1,101 @@
-# Vazkeft LLC — Company Website
+# Vazkeft LLC: company website
 
-Static marketing site for Vazkeft LLC, a cybersecurity research & engineering firm
-serving defense and critical-infrastructure missions. Replaces the previous
-one-page site at https://vazkeft.com.
+Static site for Vazkeft LLC, a cybersecurity research and engineering firm
+serving defense and critical-infrastructure missions. Served at
+https://vazkeft.com.
 
-![Home hero — red constellation background, centered brand](docs/screenshots/home-hero.png)
-
-## Screenshots
-
-| Home (full page) | Capability hub |
-| --- | --- |
-| ![Full home page](docs/screenshots/home-full.png) | ![Capability areas](docs/screenshots/capabilities-hub.png) |
-
-| Capability deep-dive | Contracting |
-| --- | --- |
-| ![Vulnerability Research brief](docs/screenshots/capability-detail.png) | ![Contracting identifiers and NAICS](docs/screenshots/contracting.png) |
-
-| Contact | Mobile |
-| --- | --- |
-| ![Contact channels](docs/screenshots/contact.png) | ![Mobile home](docs/screenshots/mobile-home.png) |
-
-## Stack
-
-- [Astro 7](https://astro.build) — fully static output, zero client frameworks
-- Fonts (self-hosted via Fontsource): Space Grotesk (display), Inter (body/UI)
-- Vanilla JS only: red constellation background canvas, scroll reveals
+No build step, no framework, no package manager. Every page is a plain
+`index.html` that the host serves as-is.
 
 ## Structure
 
 ```
-src/
-  data/capabilities.ts        # single source of truth for the 4 capability areas
-  layouts/BaseLayout.astro    # head, fonts, header/footer, reveal + constellation scripts
-  components/                 # Logo, Header, Footer
-  pages/
-    index.astro               # home (hero, capabilities, principles, CTA)
-    capabilities/index.astro  # capability hub
-    capabilities/[slug].astro # deep-dive pages generated from data/capabilities.ts
-    mission.astro  contracting.astro  careers.astro  contact.astro  404.astro
+index.html                                   home
+capabilities/index.html                      capability index
+capabilities/vulnerability-research/index.html
+capabilities/offensive-security/index.html   (includes bug-bounty operations)
+capabilities/managed-defense/index.html      detection engineering and managed defense
+capabilities/secure-delivery/index.html      secure CI/CD and supply chain
+mission/index.html
+contracting/index.html
+careers/index.html
+contact/index.html
+404.html
+css/site.css                                 the whole design system
+js/site.js                                   mobile nav, scroll reveals, hero field
+assets/vazkeft-mark.svg                      logo used in JSON-LD
+favicon.svg  apple-touch-icon.png  og.png  robots.txt  sitemap.xml  CNAME  .nojekyll
+.github/workflows/pages.yml                  GitHub Pages deploy (static, no build)
+docs/screenshots/                            screenshots of the previous (Astro) design (not deployed)
 ```
 
-## Commands
+URLs are identical to the previous Astro site (`/capabilities/<slug>/`,
+`/mission/`, and so on), so existing links keep working.
 
-| Command           | Action                              |
-| ----------------- | ----------------------------------- |
-| `npm install`     | Install dependencies                |
-| `npm run dev`     | Dev server at `localhost:4321`      |
-| `npm run build`   | Production build to `./dist/`       |
-| `npm run preview` | Preview the production build        |
+## Design system
 
-## Before launch — content checklist
+- Dark-first, monochrome (near-black `#0a0a0b`, off-white `#f4f3ef`) with
+  light "paper" sections (`.theme-light`) for rhythm. Red `#e50914` is the only
+  accent and is used sparingly (marks, index numbers, active lines, primary
+  buttons). Small red text uses `#ff3b45` on dark and `#c4070f` on light for AA
+  contrast.
+- Type: Inter Tight (display and text) and IBM Plex Mono (technical labels),
+  loaded from Google Fonts with system fallbacks.
+- Strict 12-column grid: section labels sit in columns 1 to 3, content starts at
+  column 4.
+- Motion: reveal on scroll, hairlines that draw in, and a quiet topographic dot
+  field in the home hero. All of it is gated behind the `html.js` class and is
+  disabled by `prefers-reduced-motion`.
 
-- [ ] `src/pages/contracting.astro`: replace CAGE / UEI placeholders with real
-      identifiers once issued (currently "available on request" — do **not**
-      publish unissued numbers)
-- [ ] Confirm NAICS registrations match the codes listed
+## Editing
+
+- Header and footer markup is duplicated in every page. When you change one,
+  change all eleven HTML files (search for `class="hdr"` and `class="ftr"`).
+- Mark the current page in the primary nav with `aria-current="page"`
+  (`aria-current="true"` on capability detail pages for the Capabilities link).
+- **Asset versioning:** CSS and JS are linked as
+  `/css/site.css?v=YYYYMMDDNN` and `/js/site.js?v=YYYYMMDDNN`. After any change
+  to either file, bump the version in every HTML file so returning visitors get
+  the new file.
+- New pages: add a folder with `index.html`, give it a unique `<title>`, meta
+  description, canonical URL and OG/Twitter tags, and add it to `sitemap.xml`.
+- Do not use the em-dash character anywhere (text, attributes, comments). Avoid
+  en-dashes too.
+
+## Local preview
+
+Any static file server from the repo root works, for example:
+
+```
+python -m http.server 8080
+```
+
+Root-absolute paths (`/css/...`) mean pages must be served from a server root,
+not opened via `file://`.
+
+## Deployment
+
+The repo root is the site root. `.github/workflows/pages.yml` deploys every push
+to `main`: it copies the repo into a staging folder without `docs/`, `*.md`,
+`.gitignore` and `.github/`, then publishes that folder with
+`actions/upload-pages-artifact` and `actions/deploy-pages`. No build runs.
+
+- In the repo settings, Pages > Source must be **GitHub Actions**. Do not switch
+  to "Deploy from a branch": that would publish `README.md`, `CLAUDE.md` and
+  `docs/` as well.
+- `CNAME` contains `vazkeft.com`; `.nojekyll` disables Jekyll processing.
+- Social images: `og.png` (1200x630) and `apple-touch-icon.png` (180x180) were
+  rendered from the shield mark. When `og.png` changes, bump the `?v=` on
+  `og:image` and `twitter:image` in every page so crawlers refetch it.
+
+## Before launch: content checklist
+
+- [ ] `contracting/index.html`: replace the CAGE and UEI "Available on request"
+      values only once real identifiers are issued. Never publish unissued
+      numbers.
+- [ ] Confirm the NAICS codes listed match the registrations.
 - [ ] Decide whether to move contact from `vazkeft@gmail.com` to a
-      `@vazkeft.com` mailbox (site-wide find/replace)
-- [ ] Add real roles to `openRoles` in `careers.astro` when hiring
-- [x] Hosting: Cloudflare Pages (`vazkeft-website` project, auto-deploys from
-      `main`); vazkeft.com goes live when the Porkbun nameservers move to
-      Cloudflare
+      `@vazkeft.com` mailbox (site-wide find and replace, including JSON-LD).
+- [ ] `careers/index.html`: replace the "No posted openings" panel with real
+      roles when hiring.
+- [ ] Confirm Settings > Pages > Source is set to GitHub Actions after the first push.
