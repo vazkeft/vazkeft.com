@@ -37,3 +37,17 @@ jobs:
           path: _site
       - id: deployment
         uses: actions/deploy-pages@v4
+      # Tells vazkeft/vazkeft.github.io to redeploy its mirror of this site.
+      # Needs a fine-grained token with Contents: write on that repo, stored
+      # here as MIRROR_DISPATCH_TOKEN. Without it this step is skipped and the
+      # mirror catches up on its own schedule.
+      - name: Update vazkeft.github.io mirror
+        env:
+          GH_TOKEN: ${{ secrets.MIRROR_DISPATCH_TOKEN }}
+        run: |
+          if [ -z "$GH_TOKEN" ]; then
+            echo "MIRROR_DISPATCH_TOKEN not set; mirror will update on its schedule."
+            exit 0
+          fi
+          gh api repos/vazkeft/vazkeft.github.io/dispatches \
+            -f event_type=vazkeft-com-updated
